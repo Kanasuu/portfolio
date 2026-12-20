@@ -2,58 +2,72 @@
 
 import { useEffect, useRef } from "react";
 
-/**
- * A soft ring that trails the native cursor and swells over interactive
- * elements. The system cursor stays visible, so this is decoration only.
- * Only enabled for fine pointers without a reduced-motion preference.
- */
+const colors = ["#8effff", "#d0b4ff", "#edffff", "#41eaff"];
+
 export default function Cursor() {
-  const ring = useRef<HTMLDivElement>(null);
+  const trail = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const el = ring.current;
-    if (!el) return;
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!fine.matches || reduce.matches) return;
+    const layer = trail.current;
+    if (!layer) return;
+    const enabled = window.matchMedia(
+      "(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)",
+    );
+    const stars = Array.from(layer.children);
+    let next = 0;
+    let last: { x: number; y: number; time: number } | undefined;
 
-    const target = { x: -100, y: -100 };
-    const pos = { x: -100, y: -100 };
-    let scale = 1;
-    let goal = 1;
-    let raf = 0;
-
-    const move = (e: PointerEvent) => {
-      target.x = e.clientX;
-      target.y = e.clientY;
-      const t = e.target as Element | null;
-      goal = t?.closest("a, button, [role='button'], canvas") ? 1.8 : 1;
-      el.style.opacity = "1";
+    const reset = () => {
+      last = undefined;
+      layer.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
     };
-    const hide = () => (el.style.opacity = "0");
-    const tick = () => {
-      pos.x += (target.x - pos.x) * 0.2;
-      pos.y += (target.y - pos.y) * 0.2;
-      scale += (goal - scale) * 0.15;
-      el.style.transform = `translate3d(${pos.x - 14}px, ${pos.y - 14}px, 0) scale(${scale})`;
-      raf = requestAnimationFrame(tick);
+
+    const move = (event: PointerEvent) => {
+      if (!enabled.matches || event.pointerType === "touch") return;
+      const { clientX: x, clientY: y, timeStamp: time } = event;
+      if (last && (time - last.time < 20 || Math.hypot(x - last.x, y - last.y) < 5)) return;
+      last = { x, y, time };
+
+      // Reuse a small pool so long mouse movements never grow the DOM.
+      const star = stars[next];
+      next = (next + 1) % stars.length;
+      const left = x - 4 + (Math.random() - 0.5) * 12;
+      const top = y - 4 + (Math.random() - 0.5) * 12;
+      const drift = (Math.random() - 0.5) * 16;
+      const size = 0.4 + Math.random() * 0.55;
+      star.animate(
+        [
+          { transform: `translate(${left}px, ${top}px) scale(0.1)`, opacity: 0 },
+          { transform: `translate(${left}px, ${top}px) scale(${size})`, opacity: 0.95, offset: 0.14 },
+          { transform: `translate(${left + drift}px, ${top - 12}px) rotate(55deg) scale(0)`, opacity: 0 },
+        ],
+        { duration: 420 + Math.random() * 160, easing: "ease-out" },
+      );
     };
 
     window.addEventListener("pointermove", move, { passive: true });
-    document.documentElement.addEventListener("pointerleave", hide);
-    raf = requestAnimationFrame(tick);
+    window.addEventListener("blur", reset);
+    enabled.addEventListener("change", reset);
     return () => {
       window.removeEventListener("pointermove", move);
-      document.documentElement.removeEventListener("pointerleave", hide);
-      cancelAnimationFrame(raf);
+      window.removeEventListener("blur", reset);
+      enabled.removeEventListener("change", reset);
+      reset();
     };
   }, []);
 
   return (
-    <div
-      ref={ring}
-      aria-hidden
-      className="pointer-events-none fixed left-0 top-0 z-[90] size-7 rounded-full border-2 border-iris/50 bg-lavender/10 opacity-0 mix-blend-multiply transition-opacity duration-300"
-    />
+    <div ref={trail} aria-hidden className="pointer-events-none fixed inset-0 z-[90] overflow-hidden">
+      {Array.from({ length: 30 }, (_, i) => (
+        <svg
+          key={i}
+          className="absolute left-0 top-0 size-2 opacity-0"
+          viewBox="0 0 16 16"
+          style={{ color: colors[i % colors.length], filter: "drop-shadow(0 0 2px currentColor)" }}
+        >
+          <path fill="currentColor" d="M8 0Q9 7 16 8Q9 9 8 16Q7 9 0 8Q7 7 8 0Z" />
+        </svg>
+      ))}
+    </div>
   );
 }

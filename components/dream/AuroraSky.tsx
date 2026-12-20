@@ -1,4 +1,3 @@
-/** Galaxy backdrop: deep space, a faint Milky Way band, slow nebulae and layered stars (decorative, CSS only). */
 
 // Fixed pseudo-random star fields so server and client render the same markup.
 function starField(count: number, seed: number) {
@@ -12,20 +11,15 @@ function starField(count: number, seed: number) {
     dim: 0.35 + rand() * 0.5,
   }));
 }
-const dust = starField(140, 11);
-const stars = starField(45, 29);
+const dust = starField(65, 11);
+const stars = starField(20, 29);
 const bright = starField(9, 53);
 
 export default function AuroraSky() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[radial-gradient(ellipse_110%_85%_at_55%_35%,#1b1446_0%,#0d0a26_45%,#05040f_100%)]">
-      {/* Milky Way: a soft diagonal band of light. */}
-      <div className="absolute left-1/2 top-1/2 h-[38%] w-[160%] -translate-x-1/2 -translate-y-1/2 -rotate-[24deg] bg-[radial-gradient(ellipse_at_center,rgb(196_181_253/0.16)_0%,rgb(129_140_248/0.08)_35%,transparent_70%)] blur-2xl" />
-
-      {/* Nebulae */}
-      <div className="absolute -left-[12%] top-[8%] h-[55%] w-[45%] rounded-full bg-[#6d4aff]/25 blur-[120px] motion-safe:animate-aurora" />
-      <div className="absolute right-[-8%] top-[-10%] h-[50%] w-[45%] rounded-full bg-[#d9468f]/18 blur-[130px] motion-safe:animate-aurora [animation-delay:-9s]" />
-      <div className="absolute bottom-[-20%] left-[30%] h-[50%] w-[50%] rounded-full bg-[#1fb5c9]/15 blur-[130px] motion-safe:animate-aurora [animation-delay:-15s]" />
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden neon-sky">
+      <div className="circuit-grid absolute inset-0" />
+      <div className="horizon-grid absolute inset-x-0 bottom-0 h-[26%]" />
 
       {dust.map((d, i) => (
         <span key={`d${i}`} className="absolute size-px rounded-full bg-white" style={{ left: `${d.left}%`, top: `${d.top}%`, opacity: d.dim * 0.7 }} />

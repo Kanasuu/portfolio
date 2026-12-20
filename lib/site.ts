@@ -1,5 +1,4 @@
-// PLACEHOLDER: set NEXT_PUBLIC_SITE_URL to the real domain once deployed (see .env.example).
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://my-portfolio-nine-sigma-10.vercel.app").replace(/\/$/, "");
 
 export const SITE_TITLE = "Kanasu V. | Developer Portfolio";
 export const SITE_DESCRIPTION =

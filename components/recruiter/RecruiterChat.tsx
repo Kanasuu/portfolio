@@ -136,7 +136,7 @@ export default function RecruiterChat() {
             exit={{ opacity: 0, y: 16, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 320, damping: 24, delay: 0.6 }}
             aria-label="Open Kanasu's AI Recruiter chat"
-            className="glass fixed bottom-4 right-4 z-[60] flex items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold text-ink shadow-[var(--shadow-lift)] transition hover:-translate-y-0.5 hover:bg-white sm:bottom-6 sm:right-6"
+            className="console-surface glass fixed bottom-4 right-4 z-[60] flex items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold text-ink shadow-[var(--shadow-lift)] transition hover:-translate-y-0.5 hover:bg-white sm:bottom-6 sm:right-6"
           >
             <Avatar size="size-10" />
             <span className="hidden sm:inline">Ask my AI recruiter</span>
@@ -156,7 +156,7 @@ export default function RecruiterChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 340, damping: 30 }}
-            className="fixed inset-x-3 bottom-3 z-[60] flex max-h-[min(80svh,40rem)] flex-col overflow-hidden rounded-[1.75rem] border border-white bg-pearl/95 shadow-[var(--shadow-lift)] backdrop-blur-xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24rem]"
+            className="console-surface text-ink fixed inset-x-3 bottom-3 z-[60] flex max-h-[min(80svh,40rem)] flex-col overflow-hidden rounded-[1.75rem] border border-cyan-300/30 bg-pearl/95 shadow-[var(--shadow-lift)] backdrop-blur-xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[24rem]"
           >
             <header className="flex items-center gap-3 border-b border-line bg-gradient-to-r from-blush via-lilac to-mint px-4 py-3">
               <Avatar size="size-11" />

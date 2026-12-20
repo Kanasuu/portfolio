@@ -3,7 +3,7 @@
 /* Design tokens. Pastel surfaces carry the mood; plum ink and the deeper
    accent shades carry the text so contrast stays readable. */
 @theme {
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-display: var(--font-jakarta), system-ui, sans-serif;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   --color-pearl: #fdfaff;
@@ -25,7 +25,7 @@
   --color-peach-deep: #a5532a;
 
   /* Aurora night: the sky behind the dream map. */
-  --color-night: #0f0824;
+  --color-night: #030711;
   --color-night-soft: #1d1142;
   --color-glow-pink: #ff6fbf;
   --color-glow-violet: #9d7bff;
@@ -168,4 +168,100 @@ dialog::backdrop {
 @keyframes fadein {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+.hero-name {
+  background: linear-gradient(115deg, #61fff0 8%, #23dfff 50%, #a58aff);
+  background-clip: text;
+  color: transparent;
+  padding-inline: .05em .1em;
+  margin-inline: -.05em -.1em;
+}
+
+.dream-panel {
+  scrollbar-width: thin;
+  scrollbar-color: #356381 transparent;
+  scrollbar-gutter: stable;
+}
+
+.neon-sky {
+  background:
+    radial-gradient(ellipse at 75% 44%, #24206288, transparent 44%),
+    radial-gradient(ellipse at 48% 85%, #00627a55, transparent 52%),
+    #030711;
+}
+.circuit-grid, .horizon-grid::before {
+  background-image: linear-gradient(#37dbff15 1px, transparent 1px),
+                    linear-gradient(90deg, #37dbff15 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+.circuit-grid {
+  mask-image: linear-gradient(105deg, #0003, #000 72%, transparent);
+}
+.horizon-grid {
+  perspective: 180px;
+  mask-image: linear-gradient(transparent, #000 70%);
+  overflow: hidden;
+}
+.horizon-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100% -100%;
+  transform-origin: center top;
+  transform: rotateX(64deg);
+  background-size: 72px 40px;
+  filter: brightness(1.8);
+}
+.hero-name {
+  font-style: normal;
+  filter: drop-shadow(0 0 20px #00ddff30);
+}
+.neon-node {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 15%, #05091a), #06091a);
+  border: 1px solid color-mix(in srgb, var(--c) 62%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c) 18%, transparent);
+  transition: transform .25s, box-shadow .25s;
+}
+.neon-node svg {
+  filter: drop-shadow(0 0 6px currentColor);
+}
+button:is(:hover, :focus-visible) .neon-node {
+  transform: translateY(-3px);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c) 40%, transparent), inset 0 0 12px #ffffff16;
+}
+
+/* Keep the dark palette local to the panels and chat. */
+.console-surface {
+  color-scheme: dark;
+  --color-white: #192940;
+  --color-pearl: #080f1e;
+  --color-mist: #111e34;
+  --color-ink: #eaf7ff;
+  --color-ink-soft: #b7c9dc;
+  --color-line: #263e58;
+  --color-blush: #401f44;
+  --color-rose: #ff82df;
+  --color-rose-deep: #ffa5e9;
+  --color-lilac: #302658;
+  --color-lavender: #bfa3ff;
+  --color-iris: #58edff;
+  --color-mint: #10393f;
+  --color-mint-mid: #44efcd;
+  --color-mint-deep: #69ffdd;
+  --color-peach: #402639;
+  --color-peach-deep: #ffb789;
+}
+.console-surface.glass, .console-surface .glass {
+  background: #0b172bed;
+  border: 1px solid #43eafa55;
+  box-shadow: 0 0 24px #12dfff18;
+}
+.console-surface .eyebrow {
+  font-family: var(--font-mono);
+}
+.console-surface h2 {
+  font-weight: 700;
+}
+.console-surface :is(.rounded-3xl, article, fieldset) {
+  border-radius: 1rem;
 }
