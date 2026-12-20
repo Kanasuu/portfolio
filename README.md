@@ -72,20 +72,21 @@ Every mode has the greeting, speech bubble (× or Esc to dismiss) and click reac
 VRM modes also have an opt-in voice (browser speech synthesis, "Sound off" by default). Add `?greet` to replay the greeting,
 `?model=portrait` to force the fallback.
 
-## AI Recruiter chat
+## Portfolio assistant
 
-A floating "Ask my AI recruiter" chat (also opened from the Contact section) answers recruiters'
-questions using only the verified facts in `data/content.ts`, via Claude (`claude-opus-5-5` by default).
+The floating "Ask about me" chat also opens from Contact. Without a provider key,
+`lib/recruiter/portfolioAnswer.ts` matches questions to topics in `data/content.ts`.
+It also handles project follow-ups and serves as a fallback when Claude is unavailable.
 
 - **Server:** `app/api/ai-recruiter/chat/route.ts` (key stays server-side, same-origin only, input and
   history limits, per-IP rate limit, 30 s timeout, typed error handling, prompt caching, refusal fallback).
 - **Knowledge + instructions:** `lib/recruiter/knowledge.ts` (built from the same data the page shows).
 - **UI:** `components/recruiter/RecruiterChat.tsx`.
 
-**Switch it on locally:** create `.env.local` (Git-ignored) containing `ANTHROPIC_API_KEY=<your key>`
+**Optional Claude integration:** create `.env.local` (Git-ignored) containing `ANTHROPIC_API_KEY=<your key>`
 from https://console.anthropic.com/settings/keys, then restart `npm run dev`. **On Vercel:** add
 `ANTHROPIC_API_KEY` under Project → Settings → Environment Variables and redeploy. Never prefix it with
-`NEXT_PUBLIC_`. Without a key the chat says it isn't switched on yet and never invents answers.
+`NEXT_PUBLIC_`. Set `ANTHROPIC_MODEL` to a model available to your account.
 
 Cost control: answers are capped at 2,000 output tokens with low effort, and the system prompt is cached.
 Set a monthly spend limit in the Anthropic Console. The built-in rate limit is per server instance; for heavy

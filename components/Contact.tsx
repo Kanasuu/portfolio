@@ -64,7 +64,7 @@ export default function Contact() {
                     onClick={openRecruiter}
                     className="inline-flex items-center gap-2 rounded-full border border-moon/30 px-5 py-3.5 font-semibold text-moon transition hover:bg-moon/10"
                   >
-                    <Sparkles className="size-4" aria-hidden /> Ask my AI recruiter
+                    <Sparkles className="size-4" aria-hidden /> Ask about me
                   </button>
                   <span role="status" className="sr-only">
                     {copied ? "Email address copied to clipboard" : ""}

@@ -1,3 +1,4 @@
+import { portfolioAnswer } from "@/lib/recruiter/portfolioAnswer";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse, type NextRequest } from "next/server";
 import { buildKnowledge, RECRUITER_INSTRUCTIONS } from "@/lib/recruiter/knowledge";
@@ -80,18 +81,8 @@ function parseBody(body: unknown): { message: string; history: Turn[] } | null {
 
 const error = (status: number, code: string, message: string) => NextResponse.json({ error: code, message }, { status });
 
-/** Lets the chat UI show "not configured yet" up front. Reveals nothing but a boolean. */
-export function GET() {
-  return NextResponse.json({ configured: Boolean(process.env.ANTHROPIC_API_KEY) });
-}
-
 export async function POST(req: NextRequest) {
   if (!originAllowed(req)) return error(403, "forbidden", "Requests must come from this website.");
-
-  const anthropic = getClient();
-  if (!anthropic) {
-    return error(503, "not_configured", "The AI Recruiter isn't configured yet. The site owner needs to add an API key.");
-  }
 
   if (rateLimited(clientIp(req))) {
     return error(429, "rate_limited", "That's a lot of questions! Please wait a minute and try again.");
@@ -106,6 +97,13 @@ export async function POST(req: NextRequest) {
     parsed = null;
   }
   if (!parsed) return error(400, "invalid_request", `Please send a question of up to ${MAX_MESSAGE_CHARS} characters.`);
+
+  const fromPortfolio = () => NextResponse.json({
+    reply: portfolioAnswer(parsed.message, parsed.history),
+    source: "portfolio",
+  });
+  const anthropic = getClient();
+  if (!anthropic) return fromPortfolio();
 
   // History is plain text from the browser (no thinking blocks), rebuilt each request.
   const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [...parsed.history, { role: "user", content: parsed.message }];
@@ -136,28 +134,9 @@ export async function POST(req: NextRequest) {
       .map((b) => b.text)
       .join("")
       .trim();
-    if (!reply) return error(502, "empty_reply", "The assistant didn't return an answer. Please try again.");
-    return NextResponse.json({ reply });
+    return reply ? NextResponse.json({ reply, source: "ai" }) : fromPortfolio();
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
-      console.error("[ai-recruiter] API key rejected:", e.status);
-      return error(503, "not_configured", "The AI Recruiter isn't available right now (configuration issue).");
-    }
-    if (e instanceof Anthropic.NotFoundError || e instanceof Anthropic.BadRequestError) {
-      console.error("[ai-recruiter] Request rejected:", e.status, e.message);
-      return error(502, "provider_error", "The AI Recruiter couldn't answer that. Please try again.");
-    }
-    if (e instanceof Anthropic.RateLimitError) {
-      return error(429, "busy", "The assistant is busy right now. Please try again in a moment.");
-    }
-    if (e instanceof Anthropic.APIConnectionTimeoutError) {
-      return error(504, "timeout", "The assistant took too long to answer. Please try again.");
-    }
-    if (e instanceof Anthropic.APIError) {
-      console.error("[ai-recruiter] Provider error:", e.status, e.message);
-      return error(502, "provider_error", "The assistant is having trouble right now. Please try again.");
-    }
-    console.error("[ai-recruiter] Unexpected error:", e);
-    return error(500, "server_error", "Something went wrong. Please try again.");
+    console.error("[ai-recruiter] Provider unavailable", e instanceof Anthropic.APIError ? e.status : "unknown");
+    return fromPortfolio();
   }
 }

@@ -15,7 +15,7 @@ const HISTORY_TURNS = 12;
 const OPEN_EVENT = "portfolio:open-recruiter";
 
 const WELCOME =
-  "Hi! I'm Kanasu's AI Recruiter. Ask me about her skills, projects, achievements or experience. What would you like to explore?";
+  "Hi! I'm Kanasu's Portfolio Assistant. Ask me about her skills, projects, achievements or experience. What would you like to explore?";
 const SUGGESTIONS = [
   "What are Kanasu's strongest technical skills?",
   "Tell me about the JCMS project and what she built.",
@@ -40,10 +40,8 @@ export default function RecruiterChat() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [input, setInput] = useState("");
-  const [configured, setConfigured] = useState<boolean | null>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -53,21 +51,9 @@ export default function RecruiterChat() {
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
   }, []);
 
-  // Check configuration once, the first time the panel opens.
   useEffect(() => {
-    if (!open || configured !== null) return;
-    fetch(ENDPOINT)
-      .then((r) => r.json() as Promise<{ configured: boolean }>)
-      .then((d) => setConfigured(d.configured))
-      .catch(() => setConfigured(true));
-  }, [open, configured]);
-
-  useEffect(() => {
-    if (!open) return;
-    // The input is disabled when chat isn't configured; focus the close button instead.
-    if (configured === false) closeRef.current?.focus();
-    else inputRef.current?.focus();
-  }, [open, configured]);
+    if (open) inputRef.current?.focus();
+  }, [open]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -105,13 +91,12 @@ export default function RecruiterChat() {
           body: JSON.stringify({ message, history: turns.slice(-HISTORY_TURNS) }),
           signal: ctrl.signal,
         });
-        const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; message?: string };
+        const data = (await res.json().catch(() => ({}))) as { reply?: string; source?: string; message?: string };
         if (!res.ok || !data.reply) {
-          if (data.error === "not_configured") setConfigured(false);
           setPending({ content: message, status: "error", error: data.message ?? "Something went wrong. Please try again." });
           return;
         }
-        setTurns((t) => [...t, { role: "user", content: message }, { role: "assistant", content: data.reply! }]);
+        setTurns((t) => [...t, { role: "user", content: message }, { role: "assistant", content: data.reply! + (data.source === "ai" ? "\n\nAI-generated answer" : "") }]);
         setPending(null);
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
@@ -135,12 +120,12 @@ export default function RecruiterChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 320, damping: 24, delay: 0.6 }}
-            aria-label="Open Kanasu's AI Recruiter chat"
+            aria-label="Open Kanasu's Portfolio Assistant chat"
             className="console-surface glass fixed bottom-4 right-4 z-[60] flex items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold text-ink shadow-[var(--shadow-lift)] transition hover:-translate-y-0.5 hover:bg-white sm:bottom-6 sm:right-6"
           >
             <Avatar size="size-10" />
-            <span className="hidden sm:inline">Ask my AI recruiter</span>
-            <span className="sm:hidden">Ask AI</span>
+            <span className="hidden sm:inline">Ask about me</span>
+            <span className="sm:hidden">Ask me</span>
             <Sparkles className="size-4 text-iris" aria-hidden />
           </motion.button>
         )}
@@ -162,12 +147,11 @@ export default function RecruiterChat() {
               <Avatar size="size-11" />
               <div className="min-w-0 flex-1">
                 <h2 id="recruiter-title" className="font-display text-lg font-medium leading-tight">
-                  Kanasu&rsquo;s AI Recruiter
+                  Kanasu&rsquo;s Portfolio Assistant
                 </h2>
-                <p className="truncate text-xs text-ink-soft">Answers from her verified portfolio · AI can make mistakes</p>
+                <p className="truncate text-xs text-ink-soft">Portfolio answers · Check details with Kanasu</p>
               </div>
               <button
-                ref={closeRef}
                 type="button"
                 onClick={close}
                 aria-label="Close chat"
@@ -180,16 +164,6 @@ export default function RecruiterChat() {
             <div ref={listRef} role="log" aria-live="polite" aria-relevant="additions" className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
               <Bubble role="assistant">{WELCOME}</Bubble>
 
-              {configured === false && (
-                <p className="rounded-2xl border border-dashed border-lavender bg-white/70 px-4 py-3 text-sm text-ink-soft">
-                  The AI Recruiter isn&rsquo;t switched on yet. In the meantime, reach Kanasu at{" "}
-                  <a className="font-semibold text-iris underline" href={`mailto:${profile.email}`}>
-                    {profile.email}
-                  </a>
-                  .
-                </p>
-              )}
-
               {turns.map((t, i) => (
                 <Bubble key={i} role={t.role}>
                   {t.content}
@@ -201,19 +175,17 @@ export default function RecruiterChat() {
               {pending?.status === "error" && (
                 <div role="alert" className="flex flex-wrap items-center gap-2 rounded-2xl bg-blush/70 px-4 py-3 text-sm text-ink">
                   <span className="flex-1">{pending.error}</span>
-                  {configured !== false && (
-                    <button
-                      type="button"
-                      onClick={() => send(pending.content)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-semibold transition hover:bg-pearl"
-                    >
-                      <RotateCcw className="size-3.5" aria-hidden /> Retry
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => send(pending.content)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-semibold transition hover:bg-pearl"
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden /> Retry
+                  </button>
                 </div>
               )}
 
-              {turns.length === 0 && !pending && configured !== false && (
+              {turns.length === 0 && !pending && (
                 <div className="pt-1">
                   <p className="mb-2 text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">Try asking</p>
                   <ul className="flex flex-wrap gap-2">
@@ -249,7 +221,6 @@ export default function RecruiterChat() {
                 rows={1}
                 value={input}
                 maxLength={MAX_CHARS}
-                disabled={configured === false}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -257,12 +228,12 @@ export default function RecruiterChat() {
                     send(input);
                   }
                 }}
-                placeholder={configured === false ? "Chat isn't available yet" : "Ask about skills, projects, experience…"}
+                placeholder="Ask about skills, projects, experience…"
                 className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-pearl px-3.5 py-2.5 text-sm text-ink outline-none transition [field-sizing:content] placeholder:text-ink-soft/70 focus:border-lavender focus-visible:outline-2 focus-visible:outline-iris disabled:opacity-60"
               />
               <button
                 type="submit"
-                disabled={!input.trim() || busy || configured === false}
+                disabled={!input.trim() || busy}
                 aria-label="Send question"
                 className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-pearl transition hover:bg-iris disabled:cursor-not-allowed disabled:opacity-40"
               >
